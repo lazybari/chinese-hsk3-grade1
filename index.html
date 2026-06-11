@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>중국어 문장 게임</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:system-ui,sans-serif;background:#f9f9f9;color:#1a1a1a;padding:1rem;max-width:480px;margin:0 auto}
+.screen{display:none}.screen.active{display:block}
+.stage-badge{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:500;padding:4px 12px;border-radius:999px;margin-bottom:12px}
+.s1-badge{background:#EEEDFE;color:#3C3489}
+.s2-badge{background:#E1F5EE;color:#085041}
+.s3-badge{background:#FAEEDA;color:#633806}
+h2{font-size:18px;font-weight:500;margin-bottom:6px}
+.sub{font-size:13px;color:#666;margin-bottom:1.5rem;line-height:1.6}
+.score-bar{display:flex;gap:8px;margin-bottom:1.25rem;flex-wrap:wrap}
+.score-pill{font-size:12px;padding:4px 10px;border-radius:999px;background:#f0f0f0;color:#666;border:0.5px solid #ddd}
+.score-pill span{font-weight:500;color:#1a1a1a}
+.progress{height:4px;border-radius:2px;background:#eee;margin-bottom:1.25rem;overflow:hidden}
+.progress-fill{height:100%;border-radius:2px;transition:width .3s}
+.sentence-box{background:#f5f5f5;border-radius:12px;padding:1rem 1.25rem;margin-bottom:1rem;border:0.5px solid #e0e0e0}
+.sentence-cn{font-size:20px;font-weight:500;margin-bottom:6px;letter-spacing:.02em;line-height:1.6}
+.sentence-kr{font-size:13px;color:#888;line-height:1.5}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:1rem}
+.opt-btn{background:#fff;border:0.5px solid #ccc;border-radius:8px;padding:11px 8px;font-size:14px;cursor:pointer;text-align:center;color:#1a1a1a;transition:all .15s;line-height:1.5}
+.opt-btn:hover{background:#f5f5f5}
+.opt-btn.correct{background:#E1F5EE;border-color:#0F6E56;color:#085041}
+.opt-btn.wrong{background:#FCEBEB;border-color:#A32D2D;color:#791F1F}
+.feedback{font-size:13px;min-height:20px;margin-bottom:1rem;color:#888}
+.feedback.ok{color:#0F6E56}.feedback.ng{color:#A32D2D}
+.next-btn{width:100%;padding:12px;border-radius:8px;background:#fff;border:0.5px solid #ccc;font-size:15px;cursor:pointer;color:#1a1a1a}
+.next-btn:hover{background:#f5f5f5}
+.match-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:1rem}
+.match-btn{background:#fff;border:0.5px solid #ccc;border-radius:8px;padding:10px 8px;font-size:14px;cursor:pointer;text-align:center;color:#1a1a1a;transition:all .15s;min-height:54px;display:flex;align-items:center;justify-content:center;line-height:1.5}
+.match-btn:hover:not(.matched){background:#f5f5f5}
+.match-btn.selected{border:2px solid #534AB7;background:#EEEDFE;color:#3C3489}
+.match-btn.matched{background:#f0f0f0;border-color:#ddd;cursor:default;text-decoration:line-through;color:#bbb;opacity:.5}
+.match-btn.shake{animation:shake .3s}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.word-chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:1rem;min-height:48px;padding:10px;border-radius:8px;background:#f5f5f5;border:0.5px solid #e0e0e0}
+.chip{padding:7px 13px;border-radius:999px;font-size:14px;font-weight:500;cursor:pointer;border:0.5px solid #ccc;background:#fff;color:#1a1a1a;transition:all .15s;line-height:1.4}
+.chip:hover{background:#f5f5f5}
+.chip.placed{opacity:.25;cursor:default;pointer-events:none}
+.answer-slots{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:1rem;min-height:52px;padding:10px;border-radius:8px;border:0.5px solid #ccc}
+.slot-chip{padding:7px 13px;border-radius:999px;font-size:14px;font-weight:500;cursor:pointer;background:#EEEDFE;color:#3C3489;border:0.5px solid #AFA9EC;transition:all .15s;line-height:1.4}
+.slot-chip:hover{background:#CECBF6}
+.slot-label{font-size:12px;color:#999;margin-bottom:4px}
+.result-card{background:#f5f5f5;border-radius:12px;padding:1.5rem 1.25rem;text-align:center;margin-bottom:1rem}
+.big-score{font-size:48px;font-weight:500;margin-bottom:4px}
+.score-label{font-size:13px;color:#888;margin-bottom:.75rem}
+.stars{font-size:28px;letter-spacing:4px;margin-bottom:.75rem}
+.result-detail{font-size:13px;color:#888;line-height:1.8}
+.restart-btn{width:100%;padding:12px;border-radius:8px;background:#534AB7;border:none;font-size:15px;cursor:pointer;color:#fff;margin-top:1rem}
+.restart-btn:hover{background:#3C3489}
+.start-btn{width:100%;padding:12px;border-radius:8px;background:#fff;border:0.5px solid #ccc;font-size:15px;cursor:pointer;color:#1a1a1a;margin-top:.5rem}
+.start-btn:hover{background:#f5f5f5}
+.intro-card{background:#fff;border:0.5px solid #e0e0e0;border-radius:12px;padding:1rem 1.25rem;display:flex;align-items:center;gap:12px;margin-bottom:10px}
+.intro-icon{width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:18px}
+</style>
+</head>
+<body>
+<div id="app">
+
+<div id="home" class="screen active">
+  <h2 style="margin-bottom:6px">중국어 문장 게임</h2>
+  <p class="sub">1·2차 어휘 복습! 3개 스테이지를 클리어해보세요.</p>
+  <div class="intro-card"><div class="intro-icon" style="background:#EEEDFE">①</div><div><div style="font-size:14px;font-weight:500">Stage 1 — 빈칸 채우기</div><div style="font-size:12px;color:#888">간화자(병음) 문장의 빈칸에 알맞은 단어 고르기 · 5문제 · 30점</div></div></div>
+  <div class="intro-card"><div class="intro-icon" style="background:#E1F5EE">②</div><div><div style="font-size:14px;font-weight:500">Stage 2 — 카드 매칭</div><div style="font-size:12px;color:#888">간화자(병음)와 한국어 뜻 짝 맞추기 · 5쌍 · 40점</div></div></div>
+  <div class="intro-card"><div class="intro-icon" style="background:#FAEEDA">③</div><div><div style="font-size:14px;font-weight:500">Stage 3 — 순서 배열</div><div style="font-size:12px;color:#888">단어를 올바른 순서로 배열하기 · 5문제 · 30점</div></div></div>
+  <p style="font-size:12px;color:#aaa;margin:12px 0 4px;text-align:center">총 100점 만점</p>
+  <button class="start-btn" onclick="startStage1()">게임 시작 →</button>
+</div>
+
+<div id="stage1" class="screen">
+  <div class="stage-badge s1-badge">① Stage 1 — 빈칸 채우기</div>
+  <div class="progress"><div class="progress-fill" id="s1-prog" style="background:#534AB7"></div></div>
+  <div class="score-bar">
+    <div class="score-pill">문제 <span id="s1-qnum">1</span>/5</div>
+    <div class="score-pill">점수 <span id="s1-score">0</span>/30</div>
+  </div>
+  <div class="sentence-box">
+    <div class="sentence-cn" id="s1-cn"></div>
+    <div class="sentence-kr" id="s1-kr"></div>
+  </div>
+  <div class="opts" id="s1-opts"></div>
+  <div class="feedback" id="s1-fb"></div>
+  <button class="next-btn" id="s1-next" onclick="s1Next()" style="display:none">다음 문제 →</button>
+</div>
+
+<div id="stage2" class="screen">
+  <div class="stage-badge s2-badge">② Stage 2 — 카드 매칭</div>
+  <div class="score-bar">
+    <div class="score-pill">남은 쌍 <span id="s2-left">5</span></div>
+    <div class="score-pill">시도 <span id="s2-tries">0</span></div>
+    <div class="score-pill">점수 <span id="s2-score">0</span>/40</div>
+  </div>
+  <p class="sub" style="margin-bottom:1rem">간화자(병음)와 한국어 뜻을 짝지어 보세요!</p>
+  <div class="match-grid" id="s2-grid"></div>
+  <div class="feedback" id="s2-fb"></div>
+</div>
+
+<div id="stage3" class="screen">
+  <div class="stage-badge s3-badge">③ Stage 3 — 순서 배열</div>
+  <div class="progress"><div class="progress-fill" id="s3-prog" style="background:#BA7517"></div></div>
+  <div class="score-bar">
+    <div class="score-pill">문제 <span id="s3-qnum">1</span>/5</div>
+    <div class="score-pill">점수 <span id="s3-score">0</span>/30</div>
+  </div>
+  <div class="sentence-box">
+    <div class="sentence-kr" id="s3-kr" style="font-size:15px"></div>
+  </div>
+  <div class="slot-label">내 답:</div>
+  <div class="answer-slots" id="s3-answer" onclick="removeChip(event)"></div>
+  <div class="slot-label">단어 카드:</div>
+  <div class="word-chips" id="s3-chips"></div>
+  <div class="feedback" id="s3-fb"></div>
+  <button class="next-btn" id="s3-next" onclick="s3Next()" style="display:none">다음 문제 →</button>
+</div>
+
+<div id="result" class="screen">
+  <h2 style="margin-bottom:1rem">게임 완료!</h2>
+  <div class="result-card">
+    <div class="big-score" id="res-score"></div>
+    <div class="score-label">총점 / 100점</div>
+    <div class="stars" id="res-stars"></div>
+    <div class="result-detail" id="res-detail"></div>
+  </div>
+  <div style="background:#f5f5f5;border-radius:12px;padding:1rem 1.25rem;margin-bottom:.5rem">
+    <div style="font-size:13px;color:#888;margin-bottom:8px">스테이지별 점수</div>
+    <div style="display:flex;flex-direction:column;gap:6px" id="res-breakdown"></div>
+  </div>
+  <button class="restart-btn" onclick="restart()">↺ 다시 하기</button>
+</div>
+
+</div>
+<script>
+const S1Q=[
+  {cn:"我(Wǒ) ______ 水(shuǐ)。",kr:"나는 물을 마신다.",opts:["喝(hē)","看(kàn)","走(zǒu)","坐(zuò)"],ans:"喝(hē)"},
+  {cn:"他(Tā) ______ 书(shū)。",kr:"그는 책을 본다.",opts:["买(mǎi)","看(kàn)","写(xiě)","读(dú)"],ans:"看(kàn)"},
+  {cn:"她(Tā) 是(shì) 我(wǒ) 的(de) ______ 。",kr:"그녀는 나의 엄마이다.",opts:["妈妈(māma)","爸爸(bàba)","哥哥(gēge)","妹妹(mèimei)"],ans:"妈妈(māma)"},
+  {cn:"我(Wǒ) ______ 你(nǐ)。",kr:"나는 너를 좋아한다.",opts:["喜欢(xǐhuan)","等(děng)","问(wèn)","找(zhǎo)"],ans:"喜欢(xǐhuan)"},
+  {cn:"他(Tā) 比(bǐ) 我(wǒ) ______ 。",kr:"그는 나보다 키가 크다.",opts:["大(dà)","高(gāo)","多(duō)","快(kuài)"],ans:"高(gāo)"},
+];
+const S2PAIRS=[
+  {cn:"喝(hē)",kr:"마시다"},{cn:"买(mǎi)",kr:"사다"},
+  {cn:"喜欢(xǐhuan)",kr:"좋아하다"},{cn:"高兴(gāoxìng)",kr:"기쁘다"},{cn:"最(zuì)",kr:"가장"},
+];
+const S3Q=[
+  {kr:"나는 물을 마신다.",words:["我(Wǒ)","喝(hē)","水(shuǐ)","。"],ans:"我(Wǒ) 喝(hē) 水(shuǐ) 。"},
+  {kr:"그녀는 사과를 세 개 산다.",words:["她(Tā)","买(mǎi)","三个(sān gè)","苹果(píngguǒ)","。"],ans:"她(Tā) 买(mǎi) 三个(sān gè) 苹果(píngguǒ) 。"},
+  {kr:"나는 엄마를 가장 좋아한다.",words:["我(Wǒ)","最(zuì)","喜欢(xǐhuan)","妈妈(māma)","。"],ans:"我(Wǒ) 最(zuì) 喜欢(xǐhuan) 妈妈(māma) 。"},
+  {kr:"이 침대는 매우 크다.",words:["这个(zhège)","床(chuáng)","很(hěn)","大(dà)","。"],ans:"这个(zhège) 床(chuáng) 很(hěn) 大(dà) 。"},
+  {kr:"그는 나보다 키가 크다.",words:["他(Tā)","比(bǐ)","我(wǒ)","高(gāo)","。"],ans:"他(Tā) 比(bǐ) 我(wǒ) 高(gāo) 。"},
+];
+let s1Idx=0,s1Score=0,s1Locked=false;
+let s2Sel=null,s2Matched=0,s2Tries=0,s2Score=0;
+let s3Idx=0,s3Score=0,s3Answer=[],s3Locked=false;
+let stageScores=[0,0,0];
+function shuffle(a){let b=[...a];for(let i=b.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[b[i],b[j]]=[b[j],b[i]]}return b}
+function show(id){document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));document.getElementById(id).classList.add('active')}
+function startStage1(){s1Idx=0;s1Score=0;renderS1();show('stage1')}
+function renderS1(){
+  const q=S1Q[s1Idx];s1Locked=false;
+  document.getElementById('s1-qnum').textContent=s1Idx+1;
+  document.getElementById('s1-score').textContent=s1Score;
+  document.getElementById('s1-prog').style.width=((s1Idx/S1Q.length)*100)+'%';
+  document.getElementById('s1-cn').textContent=q.cn;
+  document.getElementById('s1-kr').textContent=q.kr;
+  document.getElementById('s1-fb').textContent='';document.getElementById('s1-fb').className='feedback';
+  document.getElementById('s1-next').style.display='none';
+  const opts=document.getElementById('s1-opts');opts.innerHTML='';
+  shuffle(q.opts).forEach(o=>{const b=document.createElement('button');b.className='opt-btn';b.textContent=o;b.onclick=()=>checkS1(o,b);opts.appendChild(b);});
+}
+function checkS1(ans,btn){
+  if(s1Locked)return;s1Locked=true;
+  const q=S1Q[s1Idx];const fb=document.getElementById('s1-fb');
+  if(ans===q.ans){btn.classList.add('correct');s1Score+=6;document.getElementById('s1-score').textContent=s1Score;fb.textContent='정답! +6점';fb.classList.add('ok');}
+  else{btn.classList.add('wrong');fb.textContent='틀렸어요! 정답: '+q.ans;fb.classList.add('ng');document.querySelectorAll('.opt-btn').forEach(b=>{if(b.textContent===q.ans)b.classList.add('correct')});}
+  document.getElementById('s1-next').style.display='block';
+}
+function s1Next(){s1Idx++;if(s1Idx>=S1Q.length){stageScores[0]=s1Score;startStage2();}else renderS1();}
+function startStage2(){s2Matched=0;s2Tries=0;s2Score=0;s2Sel=null;renderS2();show('stage2')}
+function renderS2(){
+  const items=[];
+  S2PAIRS.forEach(p=>{items.push({id:p.cn,text:p.cn,type:'cn',pair:p.kr});items.push({id:p.kr,text:p.kr,type:'kr',pair:p.cn});});
+  const grid=document.getElementById('s2-grid');grid.innerHTML='';
+  shuffle(items).forEach(item=>{const b=document.createElement('button');b.className='match-btn';b.textContent=item.text;b.dataset.id=item.id;b.dataset.type=item.type;b.dataset.pair=item.pair;b.onclick=()=>clickS2(b);grid.appendChild(b);});
+  document.getElementById('s2-left').textContent=S2PAIRS.length;
+  document.getElementById('s2-tries').textContent=0;
+  document.getElementById('s2-score').textContent=0;
+}
+function clickS2(btn){
+  if(btn.classList.contains('matched'))return;
+  const fb=document.getElementById('s2-fb');fb.textContent='';fb.className='feedback';
+  if(!s2Sel){btn.classList.add('selected');s2Sel=btn;return;}
+  if(s2Sel===btn){btn.classList.remove('selected');s2Sel=null;return;}
+  s2Tries++;document.getElementById('s2-tries').textContent=s2Tries;
+  const prevSel=s2Sel;s2Sel=null;
+  const bothDiff=(prevSel.dataset.type!==btn.dataset.type);
+  const match=bothDiff&&(prevSel.dataset.pair===btn.dataset.id||btn.dataset.pair===prevSel.dataset.id);
+  if(match){
+    [prevSel,btn].forEach(b=>{if(b&&b.classList){b.classList.remove('selected');b.classList.add('matched');}});
+    s2Matched++;s2Score+=8;
+    document.getElementById('s2-left').textContent=S2PAIRS.length-s2Matched;
+    document.getElementById('s2-score').textContent=s2Score;
+    fb.textContent='정답! +8점';fb.classList.add('ok');
+    if(s2Matched===S2PAIRS.length){stageScores[1]=s2Score;setTimeout(startStage3,700);}
+  }else{
+    s2Score=Math.max(0,s2Score-4);
+    document.getElementById('s2-score').textContent=s2Score;
+    [prevSel,btn].forEach(b=>{
+      if(b&&b.classList){
+        b.classList.add('shake');b.classList.remove('selected');
+        setTimeout(()=>{if(b&&b.classList)b.classList.remove('shake');},300);
+      }
+    });
+    fb.textContent='-4점! 다시 시도해보세요.';fb.classList.add('ng');
+  }
+}
+function startStage3(){s3Idx=0;s3Score=0;renderS3();show('stage3')}
+function renderS3(){
+  const q=S3Q[s3Idx];s3Answer=[];s3Locked=false;
+  document.getElementById('s3-qnum').textContent=s3Idx+1;
+  document.getElementById('s3-score').textContent=s3Score;
+  document.getElementById('s3-prog').style.width=((s3Idx/S3Q.length)*100)+'%';
+  document.getElementById('s3-kr').textContent=q.kr;
+  document.getElementById('s3-fb').textContent='';document.getElementById('s3-fb').className='feedback';
+  document.getElementById('s3-next').style.display='none';
+  document.getElementById('s3-answer').innerHTML='';
+  const chips=document.getElementById('s3-chips');chips.innerHTML='';
+  shuffle(q.words).forEach(w=>{const c=document.createElement('div');c.className='chip';c.textContent=w;c.dataset.word=w;c.onclick=()=>placeChip(c);chips.appendChild(c);});
+}
+function placeChip(c){
+  if(s3Locked||c.classList.contains('placed'))return;
+  c.classList.add('placed');s3Answer.push({word:c.dataset.word,chipEl:c});
+  const slot=document.createElement('div');slot.className='slot-chip';slot.textContent=c.dataset.word;slot.dataset.word=c.dataset.word;
+  document.getElementById('s3-answer').appendChild(slot);
+  if(s3Answer.length===S3Q[s3Idx].words.length)checkS3();
+}
+function removeChip(e){
+  const slot=e.target.closest('.slot-chip');if(!slot||s3Locked)return;
+  const word=slot.dataset.word;
+  const idx=s3Answer.findIndex(a=>a.word===word&&a.chipEl.classList.contains('placed'));
+  if(idx===-1)return;
+  s3Answer[idx].chipEl.classList.remove('placed');s3Answer.splice(idx,1);slot.remove();
+}
+function checkS3(){
+  s3Locked=true;const q=S3Q[s3Idx];const ans=s3Answer.map(a=>a.word).join(' ');const fb=document.getElementById('s3-fb');
+  if(ans===q.ans){s3Score+=6;document.getElementById('s3-score').textContent=s3Score;fb.textContent='정답! +6점';fb.classList.add('ok');}
+  else{fb.textContent='틀렸어요! 정답: '+q.ans;fb.classList.add('ng');}
+  document.getElementById('s3-next').style.display='block';
+}
+function s3Next(){s3Idx++;if(s3Idx>=S3Q.length){stageScores[2]=s3Score;showResult();}else renderS3();}
+function showResult(){
+  const total=Math.min(100,stageScores[0]+stageScores[1]+stageScores[2]);
+  document.getElementById('res-score').textContent=total;
+  let stars='';if(total>=90)stars='★★★';else if(total>=60)stars='★★☆';else stars='★☆☆';
+  document.getElementById('res-stars').textContent=stars;
+  let msg='';if(total>=90)msg='완벽해요! 1·2차 어휘 완전 마스터!';else if(total>=60)msg='잘했어요! 조금 더 복습하면 완벽해질 거예요.';else msg='포기하지 마세요! 다시 도전해보세요.';
+  document.getElementById('res-detail').textContent=msg;
+  const bd=document.getElementById('res-breakdown');
+  const labels=['Stage 1 (빈칸 채우기)','Stage 2 (카드 매칭)','Stage 3 (순서 배열)'];
+  const maxes=[30,40,30];
+  bd.innerHTML=labels.map((l,i)=>`<div style="display:flex;justify-content:space-between;font-size:13px"><span style="color:#888">${l}</span><span style="font-weight:500">${stageScores[i]} / ${maxes[i]}점</span></div>`).join('');
+  show('result');
+}
+function restart(){stageScores=[0,0,0];show('home')}
+</script>
+</body>
+</html>
